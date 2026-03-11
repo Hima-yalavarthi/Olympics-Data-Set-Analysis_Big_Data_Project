@@ -1,0 +1,549 @@
+val tst = sc.textFile("/home/sameer/BTech_S4/Homework/BDA/end_sem/athlete_events.csv")
+
+//1. number of unique athletes
+val uniqueAtheletes = tst.map(_.split(",")(0)).distinct().count()
+
+//-------------------------------------------------------------------------------
+//2. number of participations from India
+tst.filter(_.contains("India")).count()
+
+//-------------------------------------------------------------------------------
+//3. how many medals each athelete got?
+val num_medals_people = tst.map(_.split(",")).filter(row=>row(14)!="NA").map(row=>(row(1),1)).reduceByKey(_+_).sortBy(_._2,ascending=false).take(10)
+
+num_medals_people: Array[(String, Int)] = Array(("Robert Tait McKenzie",57), ("Ioannis Theofilakis",36), ("Alfrd (Arnold-) Hajs (Guttmann-)",32), ("Jean Lucien Nicolas Jacoby",32), ("Alexandros Theofilakis",31), ("Alfred James Munnings",31), ("Michael Fred Phelps,30), ("Ivan Joseph Martin Osiier",29), ("Adrianus Egbert Willem ""Arie"" de Jong",27), ("Miltiades Manno",27))
+
+//-------------------------------------------------------------------------------
+//4. top 10 most played sports
+val selectedData = tst.map(row=> {
+ val cols = row.split(",")
+ val sport = cols(12)
+ val id = cols(0)
+ (sport,id)
+ })
+val filteredData = selectedData.filter{case (sport,_)=>sport.nonEmpty && sport!="NA"}
+
+val sportCounts = filteredData.countByKey()
+
+val topSports = sportCounts.toSeq.sortBy(-_._2).take(10)
+
+topSports.foreach { case (sport, count) =>
+   println(s"$sport: $count participants")
+ }
+ 
+"Athletics": 38105 participants
+"Gymnastics": 26339 participants
+"Swimming": 22818 participants
+"Shooting": 11316 participants
+"Cycling": 10819 participants
+"Fencing": 10662 participants
+"Rowing": 10426 participants
+"Cross Country Skiing": 9078 participants
+"Alpine Skiing": 8728 participants
+"Wrestling": 7110 participants
+
+//-------------------------------------------------------------------------------
+//5. number of medals won by each country
+val countryMedalRDD = tst.map{row=>
+ val columns = row.split(",")
+ val country = columns(6)
+ val medal = columns(14)
+ (country,medal)
+ }
+
+val validCountryMedalRDD = countryMedalRDD.filter{ case (_,medal)=>
+ medal!="NA"
+ }
+
+val medalCountRDD = validCountryMedalRDD.mapValues(_=>1).reduceByKey(_+_)
+
+val medalCounts = medalCountRDD.collectAsMap()
+
+medalCounts.foreach{case(country,count)=>
+ println(s"$country:$count medals")
+ }
+//--------------------------------------------------------------------------------
+//6. top 10 countries with most medals
+val countryMedalRDD = tst.map{row=>
+      val columns = row.split(",")
+      val country = columns(6)
+      val medal = columns(14)
+      (country,medal)
+      }
+
+val validCountryMedalRDD = countryMedalRDD.filter{ case (_,medal)=>
+      medal!="NA"
+      }
+
+val medalCountRDD = validCountryMedalRDD.mapValues(=>1).reduceByKey(+_)
+
+val medalCounts = medalCountRDD.collectAsMap()
+
+medalCounts.foreach{case(country,count)=>
+ println(s"$country:$count medals")
+ }
+     
+val sortedMedalCountsRDD = medalCountsRDD.sortBy(_._2, ascending = false)
+
+val top10Countries = sortedMedalCountsRDD.take(10)
+
+top10Countries.foreach{ case(country,count)=>println(s"$country: $count medals")}
+"United States": 8537 medals
+"France": 4392 medals
+"Great Britain": 4336 medals
+"Germany": 3876 medals
+"Italy": 3555 medals
+"Sweden": 3424 medals
+"Soviet Union": 3208 medals
+"Canada": 3177 medals
+"Japan": 2647 medals
+"Hungary": 2561 medals
+
+//--------------------------------------------------------------------------------
+//7. number of different sports
+tst.map(_.split(",")(12)).distinct().count()
+
+//--------------------------------------------------------------------------------
+//8. number of participants from each team
+
+val countryRDD =tst.map{row=>
+ val columns = row.split(",")
+ val country = columns(6)
+ country
+ }
+val validCountryRDD = countryRDD.filter(_!="NA")
+val participantCountsByCountryRDD = validCountryRDD.map(country => (country, 1)).reduceByKey(_ + _)
+participantCountsByCountryRDD.foreach { case (country, count) =>
+   println(s"$country: $count participants")
+ }
+ 
+//---------------------------------------------------------------------------------
+//9. number of unique events
+
+val uniqueEvents =  tst.map(_.split(",")(13)).distinct().count()
+//uniqueEvents: Long = 698
+
+//----------------------------------------------------------------------------------
+//10. the various places the olympics has been conducted at
+
+val uniqueCity =  tst.map(_.split(",")(11)).distinct().count()
+//uniqueCity: Long = 68
+
+//----------------------------------------------------------------------------------
+//11.number of participations from various countries
+
+tst.filter(_.contains("Iran")).count()
+//res0: Long = 790                                                                
+
+tst.filter(_.contains("Pakistan")).count()
+//res1: Long = 562
+
+tst.filter(_.contains("Germany")).count()
+//res3: Long = 15637
+
+tst.filter(_.contains("USA")).count()
+//res4: Long = 18853
+
+tst.filter(_.contains("Canada")).count()
+//res5: Long = 9606
+
+tst.filter(_.contains("Ireland")).count()
+//res6: Long = 1357
+
+tst.filter(_.contains("Australia")).count()
+//res7: Long = 7598
+
+-----------------------------------------------------------------------------------
+//Taking the case of France, what are some of the sports they excel in ? and how has the popularity of those sports varied over the years?
+
+val franceMedalsBySport = tst.filter(row=>row.contains("France") && row.split(",")(14)!="NA").map(row=>(row.split(",")(12),1)).reduceByKey(_+_)
+
+franceMedalsBySport.count()
+//res1: Long = 68 //France has won medals in 68 different sports
+
+franceMedalsBySport.sortBy(_._2,ascending=false).take(10)
+//res3: Array[(String, Int)] = Array(("Fencing",998), ("Shooting",515), ("Cycling",453), ("Equestrianism",436), ("Athletics",355), ("Canoeing",284), ("Wrestling",200), ("Art Competitions",198), ("Swimming",143), ("Rowing",102)) //top 10 sports in which they won medals
+
+//____FENCING_____
+val franceInFencingYearwise = tst.filter(row=>row.contains("France") && row.contains("Fencing")  && row.split(",")(14)!="NA").map(row=>(row.split(",")(9),1)).reduceByKey(_+_)
+
+franceInFencingYearwise.repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,31)
+(2012,20)
+(2008,24)
+(2004,32)
+(2000,28)
+(1996,28)
+(1992,34)
+(1988,32)
+(1984,32)
+(1980,26)
+(1976,33)
+(1972,33)
+(1968,34)
+(1964,32)
+(1960,33)
+(1956,26)
+(1952,30)
+(1948,30)
+(1936,29)
+(1932,21)
+(1928,30)
+(1924,35)
+(1920,40)
+(1912,2)
+(1908,33)
+(1906,13)
+(1900,253)
+(1896,4)
+("1960 Summer",2)
+("1956 Summer",1)
+
+
+//____SHOOTING_____
+val franceInShootingYearwise = tst.filter(row=>row.contains("France") && row.contains("Shooting")  && row.split(",")(14)!="NA").map(row=>(row.split(",")(9),1)).reduceByKey(_+_)
+
+franceInShootingYearwise.repartition(1).sortBy(_._1,ascending=false).foreach{println}
+
+(2016,12)
+(2012,21)
+(2008,20)
+(2004,10)
+(2000,12)
+(1996,13)
+(1992,20)
+(1988,20)
+(1984,15)
+(1980,1)
+(1976,7)
+(1972,10)
+(1968,4)
+(1964,3)
+(1960,7)
+(1956,6)
+(1952,10)
+(1948,12)
+(1936,9)
+(1924,29)
+(1920,65)
+(1912,58)
+(1908,51)
+(1906,62)
+(1900,37)
+(1896,1)
+
+//Conclusion: From the plots, we can infer that fencing seems to have enjoyed quite a bit of popularity in France. Every year, French athletes are able to win medals and contribute to their country's records.
+//Shooting did seem to be well-played in france, but it declined between 1940 and 1980, but picked up popularity after 1980.
+
+//-----------------------------------------------------------------------------------------
+//Sports that have been well -focused on in the South Asia region (India, Bhutan,Nepal,China,Pakistan) and how the top 2 have trended over the years
+
+val southAsiaSports = tst.filter(row=> row.contains("China") || row.contains("India") || row.contains("Pakistan") || row.contains("Nepal")||row.contains("Bhutan"))
+val medals_southAsiaSports = southAsiaSports.map{row=>
+ val cols = row.split(",")
+ val sport = cols(12)
+ val medal = cols(14)
+ (sport,medal)}
+ 
+medals_southAsiaSports.filter{case(_,medal)=>
+  medal!="NA"}.mapValues(_=>1).reduceByKey(_+_).sortBy(_._2,ascending = false).take(5)
+
+//res1: Array[(String, Int)] = Array(("Hockey",305), ("Shooting",292), ("Fencing",227), ("Wrestling",219), ("Speed Skating",118))
+
+//HOCKEY - SOUTH ASIA
+tst.filter(row=>row.contains("India")||row.contains("China")||row.contains("Pakistan") || row.contains("Nepal")||row.contains("Bhutan")).filter(row=>row.contains("Hockey")&&row.split(",")(14)!="NA").map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2008,16)
+(1992,16)
+(1984,16)
+(1980,16)
+(1976,16)
+(1972,29)
+(1968,29)
+(1964,31)
+(1960,26)
+(1956,30)
+(1952,13)
+(1948,19)
+(1936,19)
+(1932,15)
+(1928,14)
+
+//HOCKEY - INDIA
+scala> data.filter(row=>row.contains("India")&&row.contains("Hockey")&&row.split(",")(14)!="NA").map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(1980,16)
+(1972,14)
+(1968,16)
+(1964,15)
+(1960,13)
+(1956,16)
+(1952,13)
+(1948,19)
+(1936,19)
+(1932,15)
+(1928,14)
+
+
+//conclusion: The athletes from these countries haven't been as good with Hockey as they were in 1956-72. And in these, 83% of these medals come from India. However, there are 6 countries who are far ahead of India in Hockey again. Though Indian athlete have always had a knack for Hockey,they haven't been able to win many laurels after artificial grass was used (1976).
+
+//SHOOTERS FROM SOUTH ASIA
+scala> tst.filter(row=>row.contains("India")||row.contains("China")||row.contains("Pakistan") || row.contains("Nepal")||row.contains("Bhutan")).filter(row=>row.contains("Shooting")&&row.split(",")(14)!="NA").map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,38)
+(2012,35)
+(2008,36)
+(2004,33)
+(2000,24)
+(1996,25)
+(1992,26)
+(1988,25)
+(1984,25)
+(1980,2)
+(1972,2)
+(1964,4)
+(1960,6)
+(1956,6)
+(1952,5)
+
+//SHOOTERS FROM CHINA
+scala> data.filter(row=>row.contains("China")&&row.contains("Shooting")&&row.split(",")(14)!="NA").map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,20)
+(2012,21)
+(2008,21)
+(2004,25)
+(2000,20)
+(1996,22)
+(1992,22)
+(1988,22)
+(1984,18)
+
+
+//conclusion: 65% of the shooting medals came from Chinese athletes and China is known to dominate in the sport of Shooting, especially because of the intense preparation of athletes and the top management's focus on producing medals. China suddenly started to give fierce competition from 1984, and even started dominating from the 2000s.
+Overall, we can say that Hockey's popularity in the South Asia region decreased and shooting's popularity increased.
+
+//---------------------------------------------------------------------------------------------
+//Emerging Sports:
+
+//let us look at some old sports: Volleyball, archery, Judo
+//VOLLEYBALL
+scala> tst.filter(row=>row.contains("Volleyball")).map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,379)
+(2012,383)
+(2008,377)
+(2004,379)
+(2000,372)
+(1996,358)
+(1992,230)
+(1988,239)
+(1984,208)
+(1980,202)
+(1976,215)
+(1972,231)
+(1968,201)
+(1964,172)
+//this sport was suddenly included in
+//the Olympics in 1964 and it has 
+//always been popular since
+
+//ARCHERY
+scala> tst.filter(row=>row.contains("Archery")).map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,200)
+(2012,200)
+(2008,194)
+(2004,212)
+(2000,204)
+(1996,218)
+(1992,243)
+(1988,251)
+(1984,109)
+(1980,67)
+(1976,64)
+(1972,93)
+(1920,85)
+(1908,71)
+(1904,67)
+(1900,28)
+//it didnt have much participants
+//between 1920 and 1970, then 
+//in 1980s it's 
+//popularity shot up meteroically
+
+//JUDO
+scala> tst.filter(row=>row.contains("Judo")).map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,389)
+(2012,383)
+(2008,385)
+(2004,384)
+(2000,398)
+(1996,387)
+(1992,432)
+(1988,243)
+(1984,211)
+(1980,193)
+(1976,154)
+(1972,166)
+(1964,72)
+(1924,1)
+("2012 Summer",1)
+("2008 Summer",1)
+("1992 Summer",1)
+("1984 Summer",1)
+//this 'sport' appeared out of 
+//the blue in the Olympics 
+//and took the world by storm
+
+//Certain sports that declined are Tug-Of-War
+
+//TUG-OF-WAR
+scala> tst.filter(row=>row.contains("Tug-Of-War")).map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+
+(1920,40)
+(1912,16)
+(1908,37)
+(1906,32)
+(1904,30)
+(1900,12)
+//this sport had participants, 
+//but there were many controversies and conflicts arising, 
+//due to which it was dropped after 1920. 
+//Now even though it has been recognized by the IOC, we can't really expect it to come back
+
+//SOFTBALL
+scala> tst.filter(row=>row.contains("Softball")).map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+ 
+(2008,120)
+(2004,118)
+(2000,120)
+(1996,120)
+//In 2005, secret voting took place on retaining the twenty-eight sports in the Olympics. 
+//Baseball and softball lost the majority vote to stay in the Olympics. As a result, the IOC dropped softball from the 2012 Summer Olympics.
+
+//MOTORBOATING
+scala> tst.filter(row=>row.contains("Motorboating")).map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+
+(1908,16)
+//The water motorsports event was quickly abolished, because after these games 
+//the IOC decided that the Olympics was not intended for motorized competition
+
+//-------------------------------------------------------------------------------------------------------------------
+//relation between participation and winning medals
+
+//we took the 30 countries with most participants and most medals, and saw how many countries were common in both the lists
+
+//PARTICIPATION
+data.map(row=>(row.split(",")(6),1)).reduceByKey(_+_).sortBy(_._2,ascending=false).take(30).foreach{println}
+("United States",16616)
+("France",11924)
+("Great Britain",11294)
+("Italy",10252)
+("Germany",9234)
+("Canada",9196)
+("Japan",8289)
+("Sweden",7997)
+("Australia",7474)
+("Hungary",6443)
+("Poland",6080)
+("Switzerland",5839)
+("Netherlands",5694)
+("Soviet Union",5500)
+("Finland",5359)
+("Spain",5222)
+("China",4975)
+("Russia",4916)
+("Austria",4818)
+("Norway",4649)
+("South Korea",4344)
+("Czechoslovakia",4326)
+("Romania",4271)
+("Brazil",3771)
+("Belgium",3667)
+("Bulgaria",3508)
+("Denmark",3396)
+("Argentina",3189)
+("West Germany",3160)
+("Greece",2976)
+
+//WINNING
+data.filter(row=>row.split(",")(14)!="NA").map(row=>(row.split(",")(6),1)).reduceByKey(_+_).sortBy(_._2,ascending=false).take(30).foreach{println}
+("United States",8537)
+("France",4392)
+("Great Britain",4336)
+("Germany",3876)
+("Italy",3555)
+("Sweden",3424)
+("Soviet Union",3208)
+("Canada",3177)
+("Japan",2647)
+("Hungary",2561)
+("Australia",2550)
+("Netherlands",2474)
+("Poland",2145)
+("Norway",2124)
+("Finland",2076)
+("Russia",2043)
+("Switzerland",1998)
+("Belgium",1801)
+("China",1691)
+("Denmark",1680)
+("Austria",1674)
+("South Korea",1515)
+("Spain",1510)
+("Romania",1483)
+("Czechoslovakia",1396)
+("East Germany",1244)
+("West Germany",1072)
+("Argentina",1020)
+("Brazil",972)
+("Bulgaria",966)
+
+//------------------------------------------------------------------------------------------------------------------
+//rise of china in the olympics
+
+//PARTICIPATION
+scala> data.filter(row=>row.contains("China")).map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,500)
+(2014,110)
+(2012,479)
+(2010,127)
+(2008,730)
+(2006,146)
+(2004,519)
+(2002,108)
+(2000,414)
+(1998,88)
+(1996,439)
+(1994,43)
+(1992,468)
+(1988,442)
+(1984,393)
+(1980,38)
+(1968,1)
+(1960,2)
+(1956,1)
+(1952,2)
+(1948,33)
+(1936,65)
+(1932,2)
+
+//WINNING
+scala> data.filter(row=>row.contains("China")&&row.split(",")(14)!="NA").map(row=>(row.split(",")(9),1)).reduceByKey(_+_).repartition(1).sortBy(_._1,ascending=false).foreach{println}
+(2016,174)
+(2014,31)
+(2012,191)
+(2010,43)
+(2008,289)
+(2006,51)
+(2004,172)
+(2002,34)
+(2000,117)
+(1998,31)
+(1996,161)
+(1994,21)
+(1992,164)
+(1988,132)
+(1984,147)
+(1980,14)
+(1960,1)
+(1956,1)
+(1952,1)
+(1948,7)
+(1936,1)
+
